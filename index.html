@@ -3,21 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Family Allergen & Menu Scanner</title>
-    
-    <script>
-        window.onerror = function(msg, url, line) {
-            alert("Code Error on line " + line + ":\n" + msg);
-            return false;
-        };
-    </script>
-
+    <title>Allergen & Menu Guide</title>
     <style>
         :root {
-            --bg-color: #121212;
-            --card-bg: #1e1e1e;
+            --bg-color: #5c2c0c; /* Matching your beautiful warm brown theme */
+            --app-bg: #1e1107;
+            --card-bg: #2d1a0d;
             --accent-color: #3b82f6;
-            --text-color: #ffffff;
+            --text-color: #f5e6d3;
+            --text-dim: #bda38a;
             --safe-color: #10b981;
             --danger-color: #ef4444;
             --warning-color: #f59e0b;
@@ -44,135 +38,350 @@
         .app-container {
             width: 100%;
             max-width: 450px;
+            background-color: var(--app-bg);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             display: flex;
             flex-direction: column;
             gap: 15px;
+            border: 1px solid #4a2812;
         }
 
         header {
-            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 5px;
         }
 
         header h1 {
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-size: 1.4rem;
+            font-weight: 800;
             letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        .segmented-control {
+        .settings-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
             display: flex;
-            background-color: var(--card-bg);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .settings-btn svg {
+            fill: var(--text-dim);
+            transition: fill 0.2s;
+        }
+
+        .settings-btn:hover svg {
+            fill: var(--text-color);
+        }
+
+        /* Profile Selection */
+        .profile-selector {
+            display: flex;
+            background-color: rgba(0,0,0,0.3);
             padding: 4px;
             border-radius: 12px;
-            border: 1px solid #333;
+            border: 1px solid #4a2812;
         }
 
-        .seg-btn {
+        .profile-btn {
             flex: 1;
             background: none;
             border: none;
-            color: #888;
+            color: var(--text-dim);
             padding: 10px 5px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.9rem;
             cursor: pointer;
             border-radius: 9px;
             transition: all 0.2s ease;
         }
 
-        .seg-btn.active {
+        .profile-btn.active {
             background-color: var(--accent-color);
             color: white;
             box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
         }
 
-        .camera-box {
+        /* Tab Controls */
+        .tab-selector {
+            display: flex;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background-color: rgba(255,255,255,0.05);
+            border: 1px solid #4a2812;
+            color: var(--text-dim);
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        /* Viewport Frame for Camera/Upload */
+        .viewport-frame {
             position: relative;
             width: 100%;
             aspect-ratio: 4 / 3;
             background-color: #000;
             border-radius: 16px;
             overflow: hidden;
-            border: 2px solid #333;
+            border: 2px solid #4a2812;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        #webcam { width: 100%; height: 100%; object-fit: cover; }
-        #captured-image-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #captured-image-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
 
         .scan-overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
             background: linear-gradient(rgba(59, 130, 246, 0) 45%, rgba(59, 130, 246, 0.4) 50%, rgba(59, 130, 246, 0) 55%);
             background-size: 100% 200%;
             animation: scanAnimation 2s linear infinite;
         }
-        @keyframes scanAnimation { 0% { background-position: 0% 0%; } 100% { background-position: 0% 100%; } }
 
-        #restaurant-ui {
+        @keyframes scanAnimation {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 0% 100%; }
+        }
+
+        .camera-error-placeholder {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-dim);
             display: none;
             flex-direction: column;
             gap: 12px;
-            background-color: var(--card-bg);
-            padding: 15px;
-            border-radius: 16px;
-            border: 1px solid #333;
+            align-items: center;
         }
 
-        .restaurant-input {
+        /* Menu Search Content Pane */
+        .menu-pane {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .text-input {
             width: 100%;
-            padding: 14px;
-            border-radius: 10px;
-            border: 1px solid #444;
-            background-color: #121212;
-            color: white;
-            font-size: 1rem;
+            background-color: rgba(0,0,0,0.3);
+            border: 1px solid #4a2812;
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 100px;
         }
 
-        .quick-tags {
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        /* Buttons Control Panel */
+        .controls {
             display: flex;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, background-color 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: rgba(255,255,255,0.05);
+            color: var(--text-color);
+            border: 1px solid #4a2812;
+        }
+
+        #file-input { display: none; }
+
+        /* API Key / Config Onboarding Helper */
+        .onboarding-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--warning-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Results Card Panel */
+        .result-panel {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #4a2812;
+            display: none;
+        }
+
+        .result-status-header {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
             gap: 8px;
         }
 
-        .tag-btn {
-            background-color: #333;
-            color: #ddd;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 20px;
+        .result-body {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-color);
+        }
+
+        .flagged-items {
+            margin-top: 10px;
+            padding: 12px;
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            border-left: 4px solid transparent;
+        }
+
+        /* Settings View Pane */
+        .settings-pane {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #4a2812;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #4a2812;
+            padding-bottom: 10px;
+        }
+
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .setting-group label {
             font-size: 0.85rem;
-            cursor: pointer;
+            font-weight: 700;
+            color: var(--text-dim);
         }
-        .tag-btn:active { transform: scale(0.95); }
 
-        .controls { display: flex; gap: 10px; }
-        .btn {
-            flex: 1; padding: 16px; font-size: 1rem; font-weight: 700; border: none; border-radius: 12px;
-            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        .setting-input {
+            background-color: rgba(0,0,0,0.3);
+            border: 1px solid #4a2812;
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-color);
+            font-size: 0.9rem;
         }
-        .btn:active { transform: scale(0.98); }
-        .btn-primary { background-color: #ffffff; color: #000000; }
-        .btn-secondary { background-color: #333; color: #fff; }
 
-        .result-panel {
-            background-color: var(--card-bg); border-radius: 16px; padding: 20px; border: 1px solid #333; display: none;
+        /* Real-time Diagnostic Error Box */
+        .debug-console {
+            margin-top: 15px;
+            padding: 10px;
+            background: #000;
+            border: 1px solid #ff4444;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #ff8888;
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            display: none;
         }
-        .result-status-header { font-size: 1.4rem; font-weight: 800; margin-bottom: 10px; }
-        .result-body { font-size: 0.95rem; line-height: 1.5; color: #ccc; margin-bottom: 10px; }
-        
-        .menu-category { margin-top: 15px; padding: 12px; border-radius: 8px; }
-        .cat-safe { background-color: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--safe-color); }
-        .cat-modify { background-color: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--warning-color); }
-        .cat-unsafe { background-color: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger-color); }
 
-        .flagged-items { margin-top: 10px; padding: 10px; background-color: rgba(255, 255, 255, 0.05); border-radius: 8px; border-left: 4px solid transparent; }
+        /* Color Alert Screen State Overrides */
+        body.state-safe { background-color: #0d3625; }
+        body.state-safe .result-panel { border-color: var(--safe-color); }
+        body.state-safe .result-status-header { color: var(--safe-color); }
 
-        body.state-safe { background-color: #064e3b; }
-        body.state-danger { background-color: #7f1d1d; }
-        body.state-warning { background-color: #78350f; }
-        body.state-loading { background-color: #1e1e1e; }
-        
+        body.state-danger { background-color: #521616; }
+        body.state-danger .result-panel { border-color: var(--danger-color); }
+        body.state-danger .result-status-header { color: var(--danger-color); }
+        body.state-danger .flagged-items { border-left-color: var(--danger-color); color: #fecaca; }
+
+        body.state-warning { background-color: #522d0d; }
+        body.state-warning .result-panel { border-color: var(--warning-color); }
+        body.state-warning .result-status-header { color: var(--warning-color); }
+        body.state-warning .flagged-items { border-left-color: var(--warning-color); color: #fef3c7; }
+
         #hidden-canvas { display: none; }
     </style>
 </head>
@@ -181,334 +390,459 @@
     <div class="app-container">
         <header>
             <h1>🛡️ Allergen & Menu Guide</h1>
+            <button class="settings-btn" onclick="toggleSettings()" aria-label="Settings">
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                    <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>
+                </svg>
+            </button>
         </header>
 
-        <div class="segmented-control" id="profile-tabs">
-            <button class="seg-btn active" onclick="setProfile('jessica', this)">Jessica</button>
-            <button class="seg-btn" onclick="setProfile('thomas', this)">Thomas</button>
-            <button class="seg-btn" onclick="setProfile('cosmetics', this)">Cosmetics</button>
+        <!-- API Key Onboarding Card (Only shows if no key is saved) -->
+        <div class="onboarding-card" id="onboarding-card" style="display: none;">
+            <h3>🔑 API Key Required</h3>
+            <p>Your previous API key was automatically disabled by Google because it was uploaded to GitHub.</p>
+            <p>To fix this, create a free private key and paste it here. It will be saved securely on your phone.</p>
+            <div class="setting-group">
+                <input type="text" id="onboard-key-input" class="setting-input" placeholder="AIzaSy...">
+            </div>
+            <button class="btn btn-primary" onclick="saveOnboardKey()">💾 Save Key & Start</button>
+            <a href="https://aistudio.google.com/" target="_blank" style="color: var(--accent-color); font-size: 0.85rem; text-align: center;">Get free API Key from Google AI Studio ↗</a>
         </div>
 
-        <div class="segmented-control">
-            <button class="seg-btn active" id="mode-scan-btn" onclick="setMode('scan')">📷 Scan Label</button>
-            <button class="seg-btn" id="mode-menu-btn" onclick="setMode('menu')">🍔 Menu Search</button>
+        <!-- Dynamic Profile Switches -->
+        <div class="profile-selector" id="profile-selector-bar">
+            <button class="profile-btn active" id="profile-jessica" onclick="setProfile('jessica')">Jessica</button>
+            <button class="profile-btn" id="profile-thomas" onclick="setProfile('thomas')">Thomas</button>
+            <button class="profile-btn" id="profile-cosmetics" onclick="setProfile('cosmetics')">Cosmetics</button>
         </div>
 
-        <div id="scanner-ui">
-            <div class="camera-box">
-                <video id="webcam" autoplay playsinline muted></video>
-                <img id="captured-image-view" alt="Captured Ingredient List">
-                <div class="scan-overlay" id="scanner-line"></div>
-            </div>
-            <div class="controls" style="margin-top: 15px;">
-                <button class="btn btn-secondary" id="reset-btn" onclick="resetScanner()" style="display: none;">📷 New Scan</button>
-                <button class="btn btn-primary" id="snap-btn" onclick="captureAndAnalyze()">⚡ Scan Ingredients</button>
-            </div>
+        <!-- Mode Tab Selector -->
+        <div class="tab-selector" id="tab-bar">
+            <button class="tab-btn active" id="tab-scan" onclick="switchTab('scan')">📷 Scan Label</button>
+            <button class="tab-btn" id="tab-menu" onclick="switchTab('menu')">🍔 Menu Search</button>
         </div>
 
-        <div id="restaurant-ui">
-            <input type="text" id="restaurant-input" class="restaurant-input" placeholder="Enter restaurant name...">
-            <div class="quick-tags">
-                <button class="tag-btn" onclick="fillRestaurant('Chick-fil-A')">Chick-fil-A</button>
-                <button class="tag-btn" onclick="fillRestaurant('McDonalds')">McDonald's</button>
-                <button class="tag-btn" onclick="fillRestaurant('Taco Bell')">Taco Bell</button>
-                <button class="tag-btn" onclick="fillRestaurant('Wendys')">Wendy's</button>
-                <button class="tag-btn" onclick="fillRestaurant('Starbucks')">Starbucks</button>
-                <button class="tag-btn" onclick="fillRestaurant('Red Robin')">Red Robin</button>
-                <button class="tag-btn" onclick="fillRestaurant('Tropical Smoothie')">Tropical Smoothie</button>
-                <button class="tag-btn" onclick="fillRestaurant('Sora Sushi')">Sora Sushi</button>
-            </div>
-            <div class="controls">
-                <button class="btn btn-primary" onclick="analyzeMenu()">🔍 Find Safe Options</button>
+        <!-- CAMERA PANE -->
+        <div class="viewport-frame" id="camera-pane">
+            <video id="webcam" autoplay playsinline muted></video>
+            <img id="captured-image-view" alt="Captured Ingredient List">
+            <div class="scan-overlay" id="scanner-line"></div>
+            
+            <div class="camera-error-placeholder" id="camera-fail-card">
+                <span style="font-size: 2rem;">📷</span>
+                <p>Live camera stream blocked or unsupported in this browser.</p>
+                <button class="btn btn-secondary" onclick="triggerFileSelect()">Upload Photo instead</button>
             </div>
         </div>
 
+        <!-- MENU SEARCH PANE -->
+        <div class="menu-pane" id="menu-pane">
+            <textarea id="menu-text-input" class="text-input" placeholder="Type a dish (e.g., 'Mushroom Risotto'), paste ingredients, or name a restaurant item..."></textarea>
+            <button class="btn btn-primary" onclick="analyzeMenuText()">🔍 Analyze Item/Dish</button>
+            <div style="text-align: center; color: var(--text-dim); font-size: 0.8rem; margin-top: 5px;">
+                — OR —
+            </div>
+        </div>
+
+        <!-- Hidden Native File Uploader -->
+        <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+
+        <!-- BUTTONS ROW -->
+        <div class="controls" id="controls-bar">
+            <div class="btn-row" id="scan-mode-controls">
+                <button class="btn btn-secondary" onclick="triggerFileSelect()">📁 Upload Photo</button>
+                <button class="btn btn-primary" id="snap-btn" onclick="captureAndAnalyze()">⚡ Snap Live</button>
+            </div>
+            <button class="btn btn-secondary" id="reset-btn" onclick="resetScanner()" style="display: none; width: 100%;">📷 New Scan</button>
+        </div>
+
+        <!-- OUTPUT RESULTS -->
         <div class="result-panel" id="output-box">
-            <div class="result-status-header" id="result-title"></div>
+            <div class="result-status-header" id="result-title">Analyzing...</div>
             <div class="result-body" id="result-explanation"></div>
-            <div id="result-details"></div>
+            <div class="flagged-items" id="result-details" style="display: none;"></div>
+            <div class="debug-console" id="error-diagnostics"></div>
+        </div>
+
+        <!-- SETTINGS VIEW PANE -->
+        <div class="settings-pane" id="settings-pane">
+            <div class="settings-header">
+                <h3>⚙️ Settings</h3>
+                <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.8rem;" onclick="toggleSettings()">Close</button>
+            </div>
+            
+            <div class="setting-group">
+                <label for="settings-key-input">Gemini API Key</label>
+                <input type="password" id="settings-key-input" class="setting-input" placeholder="AIzaSy...">
+                <small style="color: var(--text-dim); font-size: 0.75rem;">Get yours free at <a href="https://aistudio.google.com/" target="_blank" style="color: var(--accent-color);">Google AI Studio</a></small>
+            </div>
+
+            <div class="setting-group">
+                <label for="rules-jessica">Jessica's Allergen Rules</label>
+                <textarea id="rules-jessica" class="setting-input" style="height: 60px; font-size: 0.8rem;"></textarea>
+            </div>
+
+            <div class="setting-group">
+                <label for="rules-thomas">Thomas's Allergen Rules</label>
+                <textarea id="rules-thomas" class="setting-input" style="height: 60px; font-size: 0.8rem;"></textarea>
+            </div>
+
+            <div class="setting-group">
+                <label for="rules-cosmetics">Cosmetics Allergen Rules</label>
+                <textarea id="rules-cosmetics" class="setting-input" style="height: 60px; font-size: 0.8rem;"></textarea>
+            </div>
+
+            <button class="btn btn-primary" onclick="saveAllSettings()">💾 Save Settings</button>
         </div>
     </div>
 
     <canvas id="hidden-canvas"></canvas>
 
     <script>
-        // ==========================================
-        // PASTE YOUR API KEY BETWEEN THE QUOTES BELOW!
-        // ==========================================
-        const GEMINI_API_KEY = "AIzaSyAFXZo7fvw2oL-CoaIQPQyHixeEvGpcE00";
-        
         let currentProfile = "jessica";
-        let currentMode = "scan";
-        let stream = null;
-
+        let currentTab = "scan";
+        
         const video = document.getElementById('webcam');
         const canvas = document.getElementById('hidden-canvas');
-        
-        const profileRules = {
-            jessica: {
-                name: "Jessica",
-                instructions: "STRICT FORBIDDEN SYSTEMIC ITEMS: Baker's yeast, brewer's yeast, yeast extract, autolyzed yeast extract, bell peppers, spicy peppers, chili peppers, hot sauce, lemon (including juice/oil), orange (including juice/oil), cranberries, kale, quinoa, mushrooms, soft cheeses (brie, camembert, blue, feta, goat cheese). NOTE: Limes and citric acid are 100% SAFE, do not flag them. CAUTION ITEMS: Raw tomatoes or tomato paste. If any strict item is found, declare UNSAFE. If caution items are found without strict items, declare CAUTION."
-            },
-            thomas: {
-                name: "Thomas",
-                instructions: "STRICT FORBIDDEN SYSTEMIC ITEMS: Red 40, Allura Red AC, FD&C Red No. 40. If found, declare UNSAFE. Otherwise declare SAFE."
-            },
-            cosmetics: {
-                name: "Cosmetics",
-                instructions: "Analyze cosmetics/beauty product ingredients carefully. STRICT FORBIDDEN ITEMS: avocado oil, salicylic acid, salicylate, lemon, orange, citrus oil, limonene, and any hidden derivatives of these. NOTE: Citric acid by itself is fine. FRAGRANCE RULE: Any 'fragrance', 'parfum', or unnamed scents are FORBIDDEN UNLESS the ingredient list specifies it is vanilla, lavender, or coconut. If any forbidden item or an unapproved fragrance is found, declare UNSAFE. Otherwise declare SAFE."
-            }
+        const capturedImageView = document.getElementById('captured-image-view');
+        const scannerLine = document.getElementById('scanner-line');
+        const snapBtn = document.getElementById('snap-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const scanControls = document.getElementById('scan-mode-controls');
+        const outputBox = document.getElementById('output-box');
+        const cameraFailCard = document.getElementById('camera-fail-card');
+        const errorConsole = document.getElementById('error-diagnostics');
+        const cameraPane = document.getElementById('camera-pane');
+        const menuPane = document.getElementById('menu-pane');
+
+        // Dynamic profile rules loaded/saved locally
+        const defaultRules = {
+            jessica: "STRICT FORBIDDEN: Baker's yeast, brewer's yeast, yeast extract, autolyzed yeast extract, bell peppers, lemon, orange, cranberries, kale, quinoa, mushrooms, soft cheeses (brie, camembert, blue, feta, goat cheese), citric acid. CAUTION ITEMS: Raw tomatoes, tomato paste. If any strict item is found, declare UNSAFE. If caution items are found without strict items, declare CAUTION. Otherwise declare SAFE.",
+            thomas: "STRICT FORBIDDEN: Red 40, Allura Red AC, FD&C Red No. 40. If found, declare UNSAFE. Otherwise declare SAFE.",
+            cosmetics: "STRICT FORBIDDEN: Citric acid, Saccharomyces ferment, Galactomyces, yeast extract, mushroom extracts, limonene, linalool, lemon peel oil, orange extract/peel oil. If found in skin/cosmetic items, declare UNSAFE. Otherwise declare SAFE."
         };
 
-        const localMenuCache = {
-            jessica: {
-                "Chick-fil-A": {
-                    status: "SUCCESS",
-                    verdict: "Requires caution. Breading has yeast extract, and signature marinades/sauces often use real lemon juice.",
-                    safe: ["Waffle Potato Fries", "Plain Iced Tea"],
-                    modify: [{"item": "Side Salad", "fix": "Order without tomatoes or bell peppers. Use own dressing."}],
-                    unsafe: ["All Breaded Chicken (yeast extract)", "Grilled Chicken (lemon juice in marinade)", "Chick-fil-A Sauce (contains lemon juice)", "Lemonade"]
-                },
-                "McDonalds": {
-                    status: "SUCCESS",
-                    verdict: "Much easier to navigate now that citric acid is cleared. Beware of the chicken breading.",
-                    safe: ["World Famous Fries", "Apple Slices", "Most dipping sauces (verify no real orange/lemon)"],
-                    modify: [
-                        {"item": "Hamburger / Quarter Pounder", "fix": "Plain (meat and bun only). No ketchup (caution: tomatoes)."},
-                        {"item": "Side Salad", "fix": "No tomatoes."}
-                    ],
-                    unsafe: ["Chicken McNuggets (yeast extract in breading)", "Spicy Pepper Sauce"]
-                },
-                "Taco Bell": {
-                    status: "SUCCESS",
-                    verdict: "Guacamole is safe, but avoid all hot sauces and the seasoned beef.",
-                    safe: ["Black Beans (side)", "Plain Tostada Shell", "Guacamole", "Nacho Cheese Sauce"],
-                    modify: [{"item": "Crunchy Taco", "fix": "Sub black beans for beef. No tomatoes."}],
-                    unsafe: ["Seasoned Beef (yeast extract)", "All Hot Sauce Packets (spicy peppers)"]
-                },
-                "Wendys": {
-                    status: "SUCCESS",
-                    verdict: "Stick to plain beef, potatoes, and frosties.",
-                    safe: ["Plain Baked Potato", "French Fries", "Frosty"],
-                    modify: [{"item": "Dave's Single", "fix": "Plain (meat and bun only). No ketchup."}],
-                    unsafe: ["Chili (yeast extract/tomatoes/peppers)", "All Chicken Nuggets/Sandwiches (yeast extract)"]
-                },
-                "Starbucks": {
-                    status: "SUCCESS",
-                    verdict: "Most drinks are safe, just avoid actual lemon/orange/cranberry flavors.",
-                    safe: ["Black Coffee (Hot or Iced)", "Lattes", "Frappuccinos", "Most Refreshers (if no lemonade added)"],
-                    modify: [{"item": "Breakfast Sandwiches", "fix": "Ensure bread has no autolyzed yeast."}],
-                    unsafe: ["Lemon Loaf", "Cranberry Bliss Bar", "Any drink made with Lemonade"]
-                },
-                "Red Robin": {
-                    status: "SUCCESS",
-                    verdict: "Customizable, but their signature seasoning is still an absolute no-go.",
-                    safe: ["Steak Fries (Unseasoned)"],
-                    modify: [
-                        {"item": "Gourmet Burger", "fix": "Plain patty, plain bun. NO Red Robin Seasoning (contains yeast extract). No tomatoes/ketchup."},
-                        {"item": "House Salad", "fix": "No tomatoes, no croutons. Bring own dressing."}
-                    ],
-                    unsafe: ["Red Robin Seasoning (yeast extract)", "Onion Rings (breading)"]
-                },
-                "Tropical Smoothie": {
-                    status: "SUCCESS",
-                    verdict: "Smoothies are mostly safe! Just avoid anything with actual lemon, orange, or cranberry.",
-                    safe: ["Most fruit smoothies (e.g., Banana, Strawberry, Mango)", "Fresh fruit sides"],
-                    modify: [{"item": "Wraps/Sandwiches", "fix": "Plain chicken. No sauces. No tomatoes/peppers."}],
-                    unsafe: ["Smoothies containing Orange, Lemon, or Cranberry juice"]
-                }
-            }
-        };
-
-        function setProfile(profileKey, btnElement) {
-            currentProfile = profileKey;
-            const tabs = document.getElementById('profile-tabs').children;
-            for(let i=0; i<tabs.length; i++) tabs[i].classList.remove('active');
-            if(btnElement) btnElement.classList.add('active');
-            clearResults();
+        // Load configuration keys safely from local device cache
+        function getAPIKey() {
+            return localStorage.getItem("GEMINI_API_KEY") || "";
         }
 
-        function setMode(mode) {
-            currentMode = mode;
-            document.getElementById('mode-scan-btn').classList.toggle('active', mode === 'scan');
-            document.getElementById('mode-menu-btn').classList.toggle('active', mode === 'menu');
+        function getRules(profileKey) {
+            return localStorage.getItem(`RULES_${profileKey.toUpperCase()}`) || defaultRules[profileKey];
+        }
+
+        function setProfile(profileKey) {
+            currentProfile = profileKey;
+            document.querySelectorAll('.profile-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`profile-${profileKey}`).classList.add('active');
+            resetScanner();
+        }
+
+        function switchTab(tabKey) {
+            currentTab = tabKey;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tabKey}`).classList.add('active');
             
-            if (mode === 'scan') {
-                document.getElementById('scanner-ui').style.display = 'block';
-                document.getElementById('restaurant-ui').style.display = 'none';
+            if (tabKey === 'scan') {
+                cameraPane.style.display = 'flex';
+                menuPane.style.display = 'none';
+                scanControls.style.display = 'flex';
+                resetBtn.style.display = 'none';
                 startCamera();
             } else {
-                document.getElementById('scanner-ui').style.display = 'none';
-                document.getElementById('restaurant-ui').style.display = 'flex';
+                cameraPane.style.display = 'none';
+                menuPane.style.display = 'flex';
+                scanControls.style.display = 'none';
+                resetBtn.style.display = 'none';
                 stopCamera();
             }
-            clearResults();
-        }
-
-        function fillRestaurant(name) {
-            document.getElementById('restaurant-input').value = name;
-            analyzeMenu(); 
-        }
-
-        function clearResults() {
+            outputBox.style.display = 'none';
             document.body.className = '';
-            document.getElementById('output-box').style.display = 'none';
-            if(currentMode === 'scan') resetScanner();
         }
+
+        // Native Camera management loops
+        let localStream = null;
 
         async function startCamera() {
-            if (stream) return;
+            if (currentTab !== 'scan') return;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-                video.srcObject = stream;
-            } catch (err) { console.error("Camera error:", err); }
+                if (localStream) stopCamera();
+                
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                video.srcObject = localStream;
+                video.style.display = 'block';
+                cameraFailCard.style.display = 'none';
+                snapBtn.disabled = false;
+            } catch (err) {
+                console.warn("Live camera access failed: ", err);
+                video.style.display = 'none';
+                cameraFailCard.style.display = 'flex';
+                snapBtn.disabled = true;
+            }
         }
 
         function stopCamera() {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-                stream = null;
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
             }
         }
 
-        function resetScanner() {
-            document.getElementById('webcam').style.display = 'block';
-            document.getElementById('captured-image-view').style.display = 'none';
-            document.getElementById('scanner-line').style.display = 'none';
-            document.getElementById('snap-btn').style.display = 'inline-flex';
-            document.getElementById('reset-btn').style.display = 'none';
-        }
-
-        async function captureAndAnalyze() {
+        function captureAndAnalyze() {
             const context = canvas.getContext('2d');
-            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            const targetWidth = video.videoWidth || 1280;
+            const targetHeight = video.videoHeight || 720;
+            
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+            
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
             const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
-            document.getElementById('webcam').style.display = 'none';
-            document.getElementById('captured-image-view').src = dataUrl;
-            document.getElementById('captured-image-view').style.display = 'block';
-            document.getElementById('scanner-line').style.display = 'block';
-            document.getElementById('snap-btn').style.display = 'none';
-            document.getElementById('reset-btn').style.display = 'inline-flex';
+            processImagePayload(dataUrl);
+        }
+
+        function triggerFileSelect() {
+            document.getElementById('file-input').click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                processImagePayload(e.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function processImagePayload(dataUrl) {
+            stopCamera();
+            video.style.display = 'none';
+            cameraFailCard.style.display = 'none';
+            capturedImageView.src = dataUrl;
+            capturedImageView.style.display = 'block';
+            scannerLine.style.display = 'block';
             
-            showLoading("Analyzing Label...");
+            scanControls.style.display = 'none';
+            resetBtn.style.display = 'block';
+            
+            document.body.className = ''; 
+            outputBox.style.display = 'block';
+            errorConsole.style.display = 'none';
+            errorConsole.innerText = '';
+            
+            document.getElementById('result-title').innerText = "Analyzing Package...";
+            document.getElementById('result-explanation').innerText = "Gemini is examining text for allergen markers...";
+            document.getElementById('result-details').style.display = 'none';
+
             const base64Data = dataUrl.split(',')[1];
-            
-            const promptText = `You are a medical grade assistant. Profile: ${profileRules[currentProfile].name}. Rules: ${profileRules[currentProfile].instructions}.
-            Output strictly JSON: {"status": "SAFE"|"UNSAFE"|"CAUTION", "verdict": "Short reason", "detected_items": ["items"], "extracted_text": "raw text"}`;
-
-            await callGemini({
-                contents: [{ parts: [{ text: promptText }, { inlineData: { mimeType: "image/jpeg", data: base64Data } }] }]
-            }, renderScanResults);
+            sendToGemini(base64Data, "image/jpeg");
         }
 
-        async function analyzeMenu() {
-            const restaurantInput = document.getElementById('restaurant-input').value.trim();
-            if(!restaurantInput) return alert("Please enter a restaurant name.");
+        function analyzeMenuText() {
+            const query = document.getElementById('menu-text-input').value.trim();
+            if (!query) return;
+
+            document.body.className = ''; 
+            outputBox.style.display = 'block';
+            errorConsole.style.display = 'none';
+            errorConsole.innerText = '';
             
-            showLoading(`Checking ${restaurantInput}...`);
+            document.getElementById('result-title').innerText = "Analyzing Menu...";
+            document.getElementById('result-explanation').innerText = "Gemini is checking ingredients for the active profile...";
+            document.getElementById('result-details').style.display = 'none';
 
-            let cachedResult = null;
-            if (localMenuCache[currentProfile]) {
-                const searchKey = restaurantInput.toLowerCase();
-                for (const [key, value] of Object.entries(localMenuCache[currentProfile])) {
-                    if (key.toLowerCase() === searchKey) {
-                        cachedResult = value;
-                        break;
-                    }
-                }
-            }
+            sendToGemini(query, "text");
+        }
 
-            if (cachedResult) {
-                setTimeout(() => renderMenuResults(cachedResult), 400);
+        function resetScanner() {
+            document.body.className = '';
+            capturedImageView.style.display = 'none';
+            scannerLine.style.display = 'none';
+            outputBox.style.display = 'none';
+            errorConsole.style.display = 'none';
+            
+            if (currentTab === 'scan') {
+                scanControls.style.display = 'flex';
+                resetBtn.style.display = 'none';
+                startCamera();
             } else {
-                const promptText = `You are a dietary assistant. Profile: ${profileRules[currentProfile].name}. Rules: ${profileRules[currentProfile].instructions}.
-                Evaluate the standard menu of the restaurant "${restaurantInput}" against these strict rules. Pay special attention to hidden ingredients common in fast food/restaurants (like yeast extract in broths/breading). Do not flag items for citric acid.
-                Output strictly JSON without any markdown formatting:
-                {
-                  "status": "SUCCESS",
-                  "verdict": "A quick summary of how safe this restaurant is for the profile.",
-                  "safe": ["3-4 completely safe items"],
-                  "modify": [{"item": "Item Name", "fix": "What to remove (e.g., 'Order without tomatoes')"}],
-                  "unsafe": ["3-4 completely unsafe items due to systemic ingredients"]
-                }`;
-
-                await callGemini({
-                    contents: [{ parts: [{ text: promptText }] }]
-                }, renderMenuResults);
+                scanControls.style.display = 'none';
+                resetBtn.style.display = 'none';
             }
         }
 
-        async function callGemini(payload, renderCallback) {
-            payload.generationConfig = { responseMimeType: "application/json", temperature: 0.1 };
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-            
+        async function sendToGemini(payload, type) {
+            const apiKey = getAPIKey();
+            if (!apiKey) {
+                showOnboarding();
+                return;
+            }
+
+            const activeProfileRules = getRules(currentProfile);
+            const promptText = `Analyze the provided item relative to the allergy guidelines for this profile:
+            Rules to enforce strictly: ${activeProfileRules}
+
+            Respond ONLY with a valid JSON object matching this schema:
+            {
+              "status": "SAFE" or "UNSAFE" or "CAUTION",
+              "verdict": "A brief user friendly summary explaining the choice.",
+              "detected_items": ["Array", "of", "offending", "or", "suspicious", "ingredients", "if", "any"],
+              "extracted_text": "Parsed raw ingredient or menu snippet for confirmation"
+            }`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
             try {
-                const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                let parts = [];
+                if (type === "text") {
+                    parts.push({ text: `Food/Menu Item: "${payload}"\n\nGuidelines:\n${promptText}` });
+                } else {
+                    parts.push({ text: promptText });
+                    parts.push({ inlineData: { mimeType: type, data: payload } });
+                }
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: parts }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            temperature: 0.1
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP Error ${response.status}: ${errorText}`);
+                }
+
                 const data = await response.json();
+                if (!data.candidates || data.candidates.length === 0) {
+                    throw new Error("No responses returned from model.");
+                }
+
+                const jsonText = data.candidates[0].content.parts[0].text;
+                const result = JSON.parse(jsonText);
                 
-                let rawText = data.candidates[0].content.parts[0].text;
-                rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-                
-                const result = JSON.parse(rawText);
-                renderCallback(result);
-            } catch (e) {
-                console.error("Fetch/Parse Error:", e);
+                renderResults(result);
+            } catch (error) {
+                console.error("API Call Failed: ", error);
                 document.body.className = 'state-warning';
                 document.getElementById('result-title').innerText = "Connection Error";
-                document.getElementById('result-explanation').innerText = "Could not reach the server or process the menu data.";
+                document.getElementById('result-explanation').innerText = "Could not reach the server or process the data. Check your API key.";
+                
+                errorConsole.style.display = 'block';
+                errorConsole.innerText = `DEBUG REPORT:\n${error.message || error}\n\nTip: Go to Settings (⚙️) and verify your Gemini API key is valid.`;
+            } finally {
+                scannerLine.style.display = 'none';
             }
         }
 
-        function showLoading(text) {
-            document.body.className = 'state-loading';
-            document.getElementById('output-box').style.display = 'block';
-            document.getElementById('result-title').innerText = "⏳ " + text;
-            document.getElementById('result-explanation').innerText = "";
-            document.getElementById('result-details').innerHTML = "";
-            document.getElementById('scanner-line').style.display = currentMode === 'scan' ? 'block' : 'none';
-        }
+        function renderResults(result) {
+            const titleElement = document.getElementById('result-title');
+            const explanationElement = document.getElementById('result-explanation');
+            const detailsElement = document.getElementById('result-details');
 
-        function renderScanResults(result) {
-            document.getElementById('scanner-line').style.display = 'none';
-            if (result.status === "SAFE") { document.body.className = 'state-safe'; document.getElementById('result-title').innerText = "🟢 CLEAR / SAFE"; } 
-            else if (result.status === "UNSAFE") { document.body.className = 'state-danger'; document.getElementById('result-title').innerText = "🚨 DANGER DETECTED"; } 
-            else { document.body.className = 'state-warning'; document.getElementById('result-title').innerText = "⚠️ CAUTION"; }
-            
-            document.getElementById('result-explanation').innerText = result.verdict;
-            
-            let details = document.getElementById('result-details');
+            if (result.status === "SAFE") {
+                document.body.className = 'state-safe';
+                titleElement.innerText = "🟢 SAFE TO EAT / CLEAR";
+            } else if (result.status === "UNSAFE") {
+                document.body.className = 'state-danger';
+                titleElement.innerText = "🚨 DANGER: ALLERGEN DETECTED";
+            } else {
+                document.body.className = 'state-warning';
+                titleElement.innerText = "⚠️ CAUTION ALERT";
+            }
+
+            explanationElement.innerText = result.verdict;
+
             if (result.detected_items && result.detected_items.length > 0) {
-                details.innerHTML = `<div class="flagged-items"><strong>Flagged:</strong> ${result.detected_items.join(', ')}</div>`;
+                detailsElement.style.display = 'block';
+                detailsElement.innerHTML = `<strong>Flagged ingredients:</strong><br>${result.detected_items.join(', ')}<br><br><small style="opacity: 0.8;">Text Read: "${result.extracted_text || ''}"</small>`;
+            } else if (result.extracted_text) {
+                detailsElement.style.display = 'block';
+                detailsElement.innerHTML = `<small style="opacity: 0.8;">Text Read: "${result.extracted_text}"</small>`;
+            } else {
+                detailsElement.style.display = 'none';
             }
         }
 
-        function renderMenuResults(result) {
-            document.body.className = '';
-            document.getElementById('result-title').innerText = "🍽️ Menu Breakdown";
-            document.getElementById('result-explanation').innerText = result.verdict;
+        // Settings View Actions
+        function toggleSettings() {
+            const pane = document.getElementById('settings-pane');
+            if (pane.style.display === 'flex') {
+                pane.style.display = 'none';
+                startCamera();
+            } else {
+                stopCamera();
+                pane.style.display = 'flex';
+                document.getElementById('settings-key-input').value = getAPIKey();
+                document.getElementById('rules-jessica').value = getRules('jessica');
+                document.getElementById('rules-thomas').value = getRules('thomas');
+                document.getElementById('rules-cosmetics').value = getRules('cosmetics');
+            }
+        }
+
+        function saveAllSettings() {
+            const keyVal = document.getElementById('settings-key-input').value.trim();
+            localStorage.setItem("GEMINI_API_KEY", keyVal);
+            localStorage.setItem("RULES_JESSICA", document.getElementById('rules-jessica').value);
+            localStorage.setItem("RULES_THOMAS", document.getElementById('rules-thomas').value);
+            localStorage.setItem("RULES_COSMETICS", document.getElementById('rules-cosmetics').value);
             
-            let html = "";
-            if(result.safe && result.safe.length > 0) {
-                html += `<div class="menu-category cat-safe"><strong>🟢 Safe as-is:</strong><ul>`;
-                result.safe.forEach(i => html += `<li>${i}</li>`);
-                html += `</ul></div>`;
-            }
-            if(result.modify && result.modify.length > 0) {
-                html += `<div class="menu-category cat-modify"><strong>🟡 Safe to Modify:</strong><ul>`;
-                result.modify.forEach(i => html += `<li>${i.item} <em>(${i.fix})</em></li>`);
-                html += `</ul></div>`;
-            }
-            if(result.unsafe && result.unsafe.length > 0) {
-                html += `<div class="menu-category cat-unsafe"><strong>🚨 Do Not Order:</strong><ul>`;
-                result.unsafe.forEach(i => html += `<li>${i}</li>`);
-                html += `</ul></div>`;
-            }
-            document.getElementById('result-details').innerHTML = html;
+            document.getElementById('settings-pane').style.display = 'none';
+            document.getElementById('onboarding-card').style.display = 'none';
+            showMainUI();
+            resetScanner();
         }
 
-        setMode('scan');
+        // Onboarding workflow
+        function checkOnboarding() {
+            if (!getAPIKey()) {
+                showOnboarding();
+            } else {
+                showMainUI();
+                startCamera();
+            }
+        }
+
+        function showOnboarding() {
+            document.getElementById('onboarding-card').style.display = 'flex';
+            document.getElementById('profile-selector-bar').style.display = 'none';
+            document.getElementById('tab-bar').style.display = 'none';
+            document.getElementById('camera-pane').style.display = 'none';
+            document.getElementById('menu-pane').style.display = 'none';
+            document.getElementById('controls-bar').style.display = 'none';
+            document.getElementById('output-box').style.display = 'none';
+            stopCamera();
+        }
+
+        function showMainUI() {
+            document.getElementById('onboarding-card').style.display = 'none';
+            document.getElementById('profile-selector-bar').style.display = 'flex';
+            document.getElementById('tab-bar').style.display = 'flex';
+            switchTab(currentTab);
+        }
+
+        function saveOnboardKey() {
+            const key = document.getElementById('onboard-key-input').value.trim();
+            if (key) {
+                localStorage.setItem("GEMINI_API_KEY", key);
+                showMainUI();
+                resetScanner();
+            }
+        }
+
+        // Initialize App loop
+        checkOnboarding();
     </script>
 </body>
 </html>
